@@ -1,4 +1,4 @@
-/* 그룹 함수 
+/* 그룹 함수
 - 그룹의 통계를 반환하는 함수
 - sum(), avg(), max(), min(), count()
 */
@@ -8,16 +8,15 @@
 use menudb;
 
 -- 모든 메뉴 가격의 합
-select sum(menu_pri) 
+select sum(menu_price)
 from tbl_menu; -- 228500
 
 -- 카테고리 코드가 10인 메뉴의 가격 합
-
 select * from tbl_menu;
 
 select sum(menu_price)
 from tbl_menu
-where category_code = 10
+where category_code = 10; -- 36000
 
 
 -- avg(컬럼명)
@@ -46,7 +45,6 @@ select min(menu_name), max(menu_name)
 from tbl_menu;
 
 
-
 /*
 # count(* | 컬럼명) : 행의 개수를 조회
 # count(*) : 모든 행(null 포함) 개수
@@ -68,9 +66,9 @@ from tbl_category;
 */
 
 select 
-  menu_name, sum(menu_price),
-  count(menu_price), max(menu_name)
+  menu_name, sum(menu_price)
 from tbl_menu;
+-- Error 1140: In aggregated query without GROUP BY, expression #1 of SELECT list contains nonaggregated column 'menudb.tbl_menu.menu_name'; this is incompatible with sql_mode=only_full_group_by
 
 
 /* [SELECT 구문 해석 순서]
@@ -93,36 +91,37 @@ select * from tbl_category;
 -- ref_category_code로 그룹화
 
 select 
- ref_category_code, "그룹 이름",
- count(*) "그룹 별 행의 갯수",
- max(ref_category_code) "그룹 별 참조코드 최댓값",
- min(ref_category_code) "그룹 별 참조코드 최솟값"
+  ref_category_code "그룹 이름", 
+  count(*) "그룹별 행의 개수",
+  max(ref_category_code) "그룹별 참조코드 최댓값",
+  min(ref_category_code) "그룹별 참조코드 최솟값"
 from tbl_category
 group by ref_category_code;
 
 
 -- 메뉴 테이블을 category_code 별로 그룹화하여
 -- count(), sum(), avg(), max(), min() 확인하기
-
 select 
- category_code,
- count(*) "그룹 별 행의 개수",
- sum(menu_price) "같은 카테고리 메뉴 금액 합",
- avg(menu_price) "같은 카테고리 메뉴 금액 합",
- max(menu_price) "같은 카테고리 메뉴 금액 합",
- min(menu_price) "같은 카테고리 메뉴 금액 합"
+  category_code,
+  count(*) "그룹별 행의 개수",
+  sum(menu_price) "같은 카테고리 메뉴 금액 합",
+  avg(menu_price) "같은 카테고리 메뉴 금액 평균",
+  max(menu_price) "같은 카테고리 메뉴 금액 최댓값",
+  min(menu_price) "같은 카테고리 메뉴 금액 최솟값"
 from tbl_menu
 group by category_code;
 
 select * from tbl_menu;
 
+
 /* 그룹 내 하위 그룹 구성 
 -> group by절에 컬럼명을 순차적으로 작성하면
-   앞 그룹에 대한 하위 그룹이 생성된다.category_code*/
-
-select category_code, "상위 그룹",
-orderable_status, "하위 그룹",
-count(*) "하위 그룹 행의 개수"
+   앞 그룹에 대한 하위 그룹이 생성된다.
+*/
+select 
+  category_code "상위 그룹", 
+  orderable_status "하위 그룹", 
+  count(*) "하위 그룹 행의 개수"
 from tbl_menu
 group by category_code, orderable_status
 order by category_code asc;
@@ -136,11 +135,14 @@ order by category_code asc;
 
 -- # 메뉴 테이블에서 카테고리별 개수, 합계를 구하기
 -- # 단, 메뉴 가격이 10000원 이상인 메뉴만
-
-select category_code, count(*), sum(menu_price)
-from tbl_menu
-where menu_price >= 10000
-group by category_code;
+select
+  category_code, count(*), sum(menu_price)
+from 
+  tbl_menu
+where 
+  menu_price >= 10000
+group by
+  category_code;
 
 
 /*
@@ -148,37 +150,42 @@ group by category_code;
 # 주문이 가능한 메뉴 중 카테고리 코드가 4,10인 메뉴의
 # 카테고리별 개수 조회
 */
+select
+  category_code, count(*)
+from 
+  tbl_menu
+where
+  orderable_status = 'Y'
+and
+  category_code in (4, 10)
+group by 
+  category_code;
 
 
 
-/* (중요!)group by절에 작성된 컬럼명만
+
+/* (중요!) group by절에 작성된 컬럼명만
    select절에 그룹 이름으로 사용할 수 있다!
 */
- select절에 
--- 조회 결과를 카테고리명으로 하고 싶은 경우 
-select 
- m.category_code, c.category_name, count(*)
+-- 조회 결과를 카테고리명으로 하고 싶은 경우
+select
+  m.category_code, c.category_name, count(*)
 from 
- tbl_menu m join tbl_category c
- on m.category_code = c.category_code
-where 
- orderable_status = 'Y'
-and m.category_code in (4, 10)
-group by
- m.category_code, c.category_name;
+  tbl_menu m join tbl_category c
+  on m.category_code = c.category_code
+where
+  m.orderable_status = 'Y'
+  and m.category_code in (4, 10)
+group by 
+  m.category_code, c.category_name;
+-- m, c == 테이블명 별칭
 
--- m,c == 테이블명 별칭
 
 /*
 # [having 절]
 # - group by를 통해 만들어진 그룹에 대한 조건을 작성하는 구문
 # - having 절 작성 시 항상 그룹함수가 포함된다
-
-# 메뉴 테이블에서
-# 카테고리 별 메뉴 개수가 2개 이상인 카테고리의
-# 카테고리 번호, 개수 출력
 */
-
 
 /* [SELECT 구문 해석 순서]
     select 컬럼명 (5)  -- 필수
@@ -192,10 +199,8 @@ group by
 
 
 -- # 메뉴 테이블에서
--- # 카테고리 별 메뉴 개수가 2개 이상인 카테고리의
+-- # 카테고리별 메뉴 개수가 2개 이상인 카테고리의
 -- # 카테고리 번호, 개수 출력
-
-
 select category_code, count(*)
 from tbl_menu
 group by category_code
@@ -236,13 +241,14 @@ order by
 
 
 
--- 조회 결과 1행만 보기 # order by 밑에 limit 1; 입력
- 
-  select 
+
+-- 조회 결과 중 1행만 보기
+select 
   ref_category_code, count(*)
 from 
   tbl_category
-where ref_category_code is not null 
+where
+  ref_category_code is not null 
 group by 
   ref_category_code
 having 
@@ -250,3 +256,5 @@ having
 order by 
   ref_category_code asc
 limit 1;
+
+
